@@ -1,4 +1,6 @@
+import type { Request } from "express";
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { clerkClient, getAuth } from "@clerk/express";
 import {
   db,
   careerTracksTable,
@@ -9,12 +11,85 @@ import {
   learnerCourseStatesTable,
   learnerModuleProgressTable,
 } from "@workspace/db";
-import { ensureSeeded, getDefaultDemoLearner } from "./seed";
+import { ensureSeeded, getDefaultDemoLearner, hashPassword } from "./seed";
 
 export const LEARNER_COOKIE = "sb_learner_id";
 
-export async function resolveLearner(cookieId?: string) {
+export async function resolveLearner(req: Request) {
   await ensureSeeded();
+
+  try {
+    const auth = getAuth(req);
+    const clerkUserId = auth?.userId;
+    if (clerkUserId) {
+      const [byClerk] = await db
+        .select()
+        .from(learnersTable)
+        .where(eq(learnersTable.clerkUserId, clerkUserId))
+        .limit(1);
+      if (byClerk) {
+        return { learner: byClerk, isAuthenticated: true };
+      }
+
+      const clerkUser = await clerkClient.users.getUser(clerkUserId);
+      const email =
+        clerkUser.primaryEmailAddress?.emailAddress?.toLowerCase() ??
+        clerkUser.emailAddresses?.[0]?.emailAddress?.toLowerCase() ??
+        `${clerkUserId}@clerk.skillbridge.app`;
+
+      const fullName =
+        [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
+        clerkUser.username ||
+        email.split("@")[0] ||
+        "SkillBridge Learner";
+
+      const [byEmail] = await db
+        .select()
+        .from(learnersTable)
+        .where(eq(learnersTable.email, email))
+        .limit(1);
+
+      if (byEmail) {
+        const [linked] = await db
+          .update(learnersTable)
+          .set({ clerkUserId, fullName: byEmail.fullName || fullName })
+          .where(eq(learnersTable.id, byEmail.id))
+          .returning();
+        return { learner: linked, isAuthenticated: true };
+      }
+
+      const [defaultTrack] = await db
+        .select()
+        .from(careerTracksTable)
+        .orderBy(asc(careerTracksTable.id))
+        .limit(1);
+
+      const [created] = await db
+        .insert(learnersTable)
+        .values({
+          clerkUserId,
+          fullName,
+          email,
+          passwordHash: hashPassword(`clerk:${clerkUserId}:${Date.now()}`),
+          country: "Nigeria",
+          city: "",
+          headline: `Aspiring ${defaultTrack?.name ?? "Data Analyst"}`,
+          goalType: "starting_out",
+          selectedTrackId: defaultTrack.id,
+          weeklyHours: "5–8 hours",
+          onboardingCompleted: false,
+          notificationsEnabled: true,
+          skillsJson: [],
+        })
+        .returning();
+
+      return { learner: created, isAuthenticated: true };
+    }
+  } catch {
+    // Fall back to cookie resolution if Clerk session isn't present
+  }
+
+  const cookieId: string | undefined = req.cookies?.[LEARNER_COOKIE];
   if (cookieId && cookieId !== "logged_out") {
     const parsed = Number(cookieId);
     if (!Number.isNaN(parsed) && parsed > 0) {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
+import { useAuth } from "@clerk/react";
 import { BookOpen, Home, LineChart, Sparkles, Target, User } from "lucide-react";
 import { useGetProfile } from "@workspace/api-client-react";
 import { InstallAppPopup } from "@/components/install-app-popup";
@@ -13,7 +14,7 @@ const tabs = [
   { href: "/profile", label: "Profile", icon: User },
 ];
 
-const BARE = ["/intro", "/onboarding", "/signup", "/login"];
+const BARE = ["/intro", "/sign-in", "/sign-up", "/onboarding", "/signup", "/login"];
 
 function isActive(loc: string, href: string) {
   if (href === "/") return loc === "/";
@@ -32,8 +33,9 @@ export function AskAiFab() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
+  const { isLoaded, isSignedIn } = useAuth();
   const { data: profile, isLoading } = useGetProfile();
-  const isUnauthHome = loc === "/" && (isLoading || !profile?.isAuthenticated);
+  const isUnauthHome = loc === "/" && (!isLoaded || isLoading || (!isSignedIn && !profile?.isAuthenticated));
   if (BARE.some((b) => loc.startsWith(b)) || isUnauthHome) {
     return <div className="min-h-[100dvh] sb-canvas">{children}</div>;
   }

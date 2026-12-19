@@ -33,6 +33,7 @@ export const trackSkillsTable = pgTable("track_skills", {
 
 export const learnersTable = pgTable("learners", {
   id: serial("id").primaryKey(),
+  clerkUserId: text("clerk_user_id").unique(),
   fullName: text("full_name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),

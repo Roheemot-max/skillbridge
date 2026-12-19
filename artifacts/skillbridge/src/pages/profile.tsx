@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
+import { useClerk, useAuth } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, ChevronRight, ClipboardCheck, LogOut, MapPin, Pencil, PlayCircle, Settings, X } from "lucide-react";
 import { useGetProfile, useListCareerTracks, useLogoutLearner, useUpdateProfile, type LearnerProfile } from "@workspace/api-client-react";
@@ -42,11 +43,29 @@ function EditDialog({ p, open, onOpenChange }: { p: LearnerProfile; open: boolea
 export default function Profile() {
   const qc = useQueryClient();
   const [, go] = useLocation();
+  const { signOut } = useClerk();
+  const { isSignedIn } = useAuth();
   const { data: p, isLoading, isError, refetch } = useGetProfile();
   const { data: tracks } = useListCareerTracks();
   const [edit, setEdit] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const upd = useUpdateProfile({ mutation: { onSuccess: () => invalidateAll(qc) } });
-  const logout = useLogoutLearner({ mutation: { onSuccess: () => { qc.clear(); go("/login"); } } });
+  const logout = useLogoutLearner();
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout.mutateAsync();
+      qc.clear();
+      if (isSignedIn) {
+        const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+        await signOut({ redirectUrl: basePath || "/" });
+      } else {
+        go("/");
+      }
+    } finally {
+      setLoggingOut(false);
+    }
+  };
   if (isError) return <ErrorCard onRetry={() => refetch()} />;
   if (isLoading || !p) return <div className="h-64 rounded-3xl bg-muted animate-pulse" />;
   const initials = p.fullName.split(" ").map((x) => x[0]).slice(0, 2).join("");
@@ -81,7 +100,7 @@ export default function Profile() {
           <Switch checked={p.notificationsEnabled} onCheckedChange={(v) => upd.mutate({ data: { notificationsEnabled: v } })} data-testid="switch-notifications" /></div>
         <Link href="/focus" className={row} data-testid="link-retake-check"><ClipboardCheck className="h-5 w-5 text-primary" /><span className="flex-1 font-medium">Retake skills check</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
         <Link href="/onboarding" className={row} data-testid="link-view-onboarding"><PlayCircle className="h-5 w-5 text-primary" /><span className="flex-1 font-medium">View onboarding</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
-        <button className={cn(row, "text-destructive")} onClick={() => logout.mutate()} disabled={logout.isPending} data-testid="button-logout"><LogOut className="h-5 w-5" /><span className="flex-1 font-medium">{logout.isPending ? "Logging out..." : "Log out"}</span></button>
+        <button className={cn(row, "text-destructive")} onClick={handleLogout} disabled={loggingOut} data-testid="button-logout"><LogOut className="h-5 w-5" /><span className="flex-1 font-medium">{loggingOut ? "Logging out..." : "Log out"}</span></button>
       </section>
       {edit && <EditDialog p={p} open={edit} onOpenChange={setEdit} />}
     </div>

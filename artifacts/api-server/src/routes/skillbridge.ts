@@ -48,16 +48,10 @@ const COOKIE_OPTIONS = {
   maxAge: 1000 * 60 * 60 * 24 * 30,
 };
 
-function getCookieLearnerId(req: Request): string | undefined {
-  return req.cookies?.[LEARNER_COOKIE];
-}
-
 // GET /api/profile
 router.get("/profile", async (req: Request, res: Response) => {
   try {
-    const { learner, isAuthenticated } = await resolveLearner(
-      getCookieLearnerId(req),
-    );
+    const { learner, isAuthenticated } = await resolveLearner(req);
     const formatted = await formatLearnerProfile(learner, isAuthenticated);
     res.json(formatted);
   } catch (err) {
@@ -75,7 +69,7 @@ router.patch("/profile", async (req: Request, res: Response) => {
       return;
     }
 
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     const data = parsed.data;
 
     const updates: Partial<typeof learnersTable.$inferInsert> = {};
@@ -230,9 +224,7 @@ router.post("/auth/demo", async (req: Request, res: Response) => {
 // GET /api/dashboard
 router.get("/dashboard", async (req: Request, res: Response) => {
   try {
-    const { learner, isAuthenticated } = await resolveLearner(
-      getCookieLearnerId(req),
-    );
+    const { learner, isAuthenticated } = await resolveLearner(req);
     const profile = await formatLearnerProfile(learner, isAuthenticated);
     const tracks = await buildCareerTracksForLearner(learner);
     const activeTrack =
@@ -267,7 +259,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
 // GET /api/career-tracks
 router.get("/career-tracks", async (req: Request, res: Response) => {
   try {
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     const tracks = await buildCareerTracksForLearner(learner);
     res.json(tracks);
   } catch (err) {
@@ -281,7 +273,7 @@ router.get("/courses", async (req: Request, res: Response) => {
   try {
     const parsed = ListCoursesQueryParams.safeParse(req.query);
     const params = parsed.success ? parsed.data : {};
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
 
     const courses = await buildCourseSummaries(learner.id, {
       filter: params.filter,
@@ -305,7 +297,7 @@ router.get("/courses/:courseId", async (req: Request, res: Response) => {
       return;
     }
 
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     const detail = await buildCourseDetail(learner.id, parsed.data.courseId);
     if (!detail) {
       res.status(404).json({ error: "Course not found" });
@@ -328,7 +320,7 @@ router.post("/courses/:courseId/enroll", async (req: Request, res: Response) => 
       return;
     }
 
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     const [course] = await db
       .select()
       .from(coursesTable)
@@ -374,7 +366,7 @@ router.post("/courses/:courseId/save", async (req: Request, res: Response) => {
       return;
     }
 
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     const [course] = await db
       .select()
       .from(coursesTable)
@@ -435,7 +427,7 @@ router.patch(
         return;
       }
 
-      const { learner } = await resolveLearner(getCookieLearnerId(req));
+      const { learner } = await resolveLearner(req);
       const { courseId, moduleId } = paramsParsed.data;
       const { completed } = bodyParsed.data;
 
@@ -503,7 +495,7 @@ router.patch(
 // GET /api/progress
 router.get("/progress", async (req: Request, res: Response) => {
   try {
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     const tracks = await buildCareerTracksForLearner(learner);
     const activeTrack =
       tracks.find((t) => t.id === learner.selectedTrackId) ?? tracks[0];
@@ -538,7 +530,7 @@ router.get("/progress", async (req: Request, res: Response) => {
 // GET /api/assistant/messages
 router.get("/assistant/messages", async (req: Request, res: Response) => {
   try {
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     const messages = await db
       .select()
       .from(assistantMessagesTable)
@@ -573,7 +565,7 @@ router.post("/assistant/messages", async (req: Request, res: Response) => {
       return;
     }
 
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     const [track] = await db
       .select()
       .from(careerTracksTable)
@@ -679,7 +671,7 @@ router.post("/assistant/messages", async (req: Request, res: Response) => {
 // DELETE /api/assistant/messages
 router.delete("/assistant/messages", async (req: Request, res: Response) => {
   try {
-    const { learner } = await resolveLearner(getCookieLearnerId(req));
+    const { learner } = await resolveLearner(req);
     await db
       .delete(assistantMessagesTable)
       .where(eq(assistantMessagesTable.learnerId, learner.id));
