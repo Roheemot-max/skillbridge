@@ -13,7 +13,7 @@ const tabs = [
   { href: "/profile", label: "Profile", icon: User },
 ];
 
-const BARE = ["/onboarding", "/signup", "/login"];
+const BARE = ["/intro", "/onboarding", "/signup", "/login"];
 
 function isActive(loc: string, href: string) {
   if (href === "/") return loc === "/";
@@ -32,8 +32,11 @@ export function AskAiFab() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
-  const { data: profile } = useGetProfile();
-  if (BARE.some((b) => loc.startsWith(b))) return <div className="min-h-[100dvh] sb-canvas">{children}<InstallAppPopup /></div>;
+  const { data: profile, isLoading } = useGetProfile();
+  const isUnauthHome = loc === "/" && (isLoading || !profile?.isAuthenticated);
+  if (BARE.some((b) => loc.startsWith(b)) || isUnauthHome) {
+    return <div className="min-h-[100dvh] sb-canvas">{children}</div>;
+  }
   const initials = (profile?.fullName ?? "S B").split(" ").map((p) => p[0]).slice(0, 2).join("");
   return (
     <div className="min-h-[100dvh] sb-canvas md:flex">

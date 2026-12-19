@@ -32,7 +32,7 @@ export async function resolveLearner(cookieId?: string) {
   const demo = await getDefaultDemoLearner();
   return {
     learner: demo,
-    isAuthenticated: cookieId !== "logged_out",
+    isAuthenticated: false,
   };
 }
 

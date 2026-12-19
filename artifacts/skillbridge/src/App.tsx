@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useGetProfile } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -15,15 +16,37 @@ import Focus from '@/pages/focus';
 import Profile from '@/pages/profile';
 import { Login, OnboardingWelcome, Signup } from '@/pages/auth';
 import { Goal, Plan, StarterPath } from '@/pages/onboarding-steps';
+import { IntroSplashLogin } from '@/pages/intro';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
+
+function HomeGate() {
+  const { data: profile, isLoading } = useGetProfile();
+  if (isLoading) {
+    return (
+      <div className="fixed inset-0 bg-primary flex items-center justify-center">
+        <div className="h-14 w-14 rounded-2xl bg-white/12 border border-white/20 grid place-items-center animate-pulse">
+          <svg viewBox="0 0 28 28" className="h-9 w-9" aria-hidden>
+            <path d="M5 18c2-6 16-6 18 0" fill="none" stroke="hsl(22 92% 54%)" strokeWidth="2.8" strokeLinecap="round" />
+            <path d="M7 18v3M14 14v7M21 18v3" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+          </svg>
+        </div>
+      </div>
+    );
+  }
+  if (!profile?.isAuthenticated) {
+    return <IntroSplashLogin />;
+  }
+  return <Home />;
+}
 
 function Router() {
   return (
     <Shell>
       <RoutedErrorBoundary>
         <Switch>
-          <Route path="/" component={Home} />
+          <Route path="/" component={HomeGate} />
+          <Route path="/intro" component={IntroSplashLogin} />
           <Route path="/onboarding" component={OnboardingWelcome} />
           <Route path="/onboarding/goal" component={Goal} />
           <Route path="/onboarding/plan" component={Plan} />

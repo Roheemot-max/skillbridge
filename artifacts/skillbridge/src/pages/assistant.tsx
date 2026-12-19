@@ -11,13 +11,29 @@ export default function Assistant() {
   const { data, isLoading, isError, refetch } = useListAssistantMessages();
   const [text, setText] = useState("");
   const [pending, setPending] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
   const courseContext = new URLSearchParams(window.location.search).get("course");
-  const send = useSendAssistantMessage({ mutation: { onSettled: () => { setPending(null); qc.invalidateQueries({ queryKey: key }); } } });
+  const send = useSendAssistantMessage({
+    mutation: {
+      onError: (e) => {
+        setSendError(
+          (e as { data?: { error?: string } })?.data?.error ??
+            "Could not reach the AI assistant. Please try again.",
+        );
+      },
+      onSuccess: () => setSendError(null),
+      onSettled: () => {
+        setPending(null);
+        qc.invalidateQueries({ queryKey: key });
+      },
+    },
+  });
   const clear = useClearAssistantMessages({ mutation: { onSuccess: () => qc.invalidateQueries({ queryKey: key }) } });
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [data?.messages.length, pending]);
   const ask = (content: string) => {
     const c = content.trim(); if (!c || send.isPending) return;
+    setSendError(null);
     setPending(c); setText("");
     send.mutate({ data: { content: c, courseContext: courseContext ?? null } });
   };
@@ -56,6 +72,11 @@ export default function Assistant() {
             <div className="flex justify-end"><div className="max-w-[85%] rounded-2xl rounded-br-md px-4 py-3 text-sm bg-primary text-primary-foreground">{pending}</div></div>
             <div className="flex"><div className="rounded-2xl bg-card border px-4 py-3 flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="h-2 w-2 rounded-full bg-muted-foreground/50 animate-bounce" style={{ animationDelay: `${i * 0.15}s` }} />)}</div></div>
           </>
+        )}
+        {sendError && (
+          <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive" data-testid="text-assistant-error">
+            {sendError}
+          </div>
         )}
         <div ref={end} />
       </div>

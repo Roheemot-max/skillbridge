@@ -1,5 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { openai } from "@workspace/integrations-openai-ai-server";
 import {
   db,
   careerTracksTable,
@@ -36,7 +37,6 @@ import {
   buildCareerTracksForLearner,
   buildCourseSummaries,
   buildCourseDetail,
-  generateAssistantReply,
 } from "../lib/skillbridge-service";
 
 const router: IRouter = Router();
@@ -580,20 +580,70 @@ router.post("/assistant/messages", async (req: Request, res: Response) => {
       .where(eq(careerTracksTable.id, learner.selectedTrackId))
       .limit(1);
 
+    const recentRows = await db
+      .select()
+      .from(assistantMessagesTable)
+      .where(eq(assistantMessagesTable.learnerId, learner.id))
+      .orderBy(desc(assistantMessagesTable.id))
+      .limit(12);
+
+    const priorHistory = recentRows.reverse().map((m) => ({
+      role: (m.role === "assistant" ? "assistant" : "user") as
+        | "user"
+        | "assistant",
+      content: m.content,
+    }));
+
+    const userContent = parsed.data.content.trim();
     const [userMsg] = await db
       .insert(assistantMessagesTable)
       .values({
         learnerId: learner.id,
         role: "user",
-        content: parsed.data.content.trim(),
+        content: userContent,
       })
       .returning();
 
-    const replyText = generateAssistantReply(
-      parsed.data.content,
-      track?.name ?? "Data Analyst",
-      parsed.data.courseContext,
+    const metrics = await computeLearnerMetrics(
+      learner.id,
+      learner.selectedTrackId,
     );
+    const enrolled = (await buildCourseSummaries(learner.id))
+      .filter((c) => c.isEnrolled)
+      .map((c) => `${c.title} (${c.progressPercent}%)`);
+
+    const systemPrompt = [
+      "You are the SkillBridge AI Learning Assistant — a warm, clear, practical career and study tutor.",
+      `Learner: ${learner.fullName} (${learner.headline || "Aspiring professional"}, ${learner.city ? `${learner.city}, ` : ""}${learner.country}).`,
+      `Active career track: ${track?.name ?? "Data Analyst"} (${metrics.jobReadyScore}% job-ready, study goal ${learner.weeklyHours}/week).`,
+      enrolled.length > 0
+        ? `Currently enrolled courses: ${enrolled.join(", ")}.`
+        : "No courses enrolled yet.",
+      parsed.data.courseContext
+        ? `Current course context: ${parsed.data.courseContext}.`
+        : "",
+      "Guidelines:",
+      "- Explain technical concepts (SQL, Python, pandas, Power BI, Excel, Statistics, Product Management, UI/UX Design, resumes, interviews) in plain, encouraging English.",
+      "- Use short paragraphs, concrete real-world examples (like Customers/Orders tables or retail/fintech metrics), and brief code snippets when helpful.",
+      "- End with a short, optional next step or 1-minute practice question when appropriate.",
+      "- Do not use emojis.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-6.1-sol",
+      max_completion_tokens: 8192,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...priorHistory,
+        { role: "user", content: userContent },
+      ],
+    });
+
+    const replyText =
+      completion.choices[0]?.message?.content?.trim() ||
+      "I couldn't generate a response right now. Please try asking again.";
 
     const [assistantMsg] = await db
       .insert(assistantMessagesTable)
@@ -620,7 +670,9 @@ router.post("/assistant/messages", async (req: Request, res: Response) => {
     });
   } catch (err) {
     req.log.error({ err }, "Failed to send assistant message");
-    res.status(500).json({ error: "Failed to send message" });
+    res.status(502).json({
+      error: "The AI Learning Assistant could not respond right now. Please try again.",
+    });
   }
 });
 
