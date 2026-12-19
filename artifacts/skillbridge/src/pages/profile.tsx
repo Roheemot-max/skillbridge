@@ -98,7 +98,7 @@ export default function Profile() {
         <button className={row} onClick={() => setEdit(true)} data-testid="button-account-settings"><Settings className="h-5 w-5 text-primary" /><span className="flex-1 font-medium">Account settings</span><span className="text-xs text-muted-foreground truncate max-w-[40%]">{p.email}</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></button>
         <div className={row}><Bell className="h-5 w-5 text-primary" /><span className="flex-1 font-medium">Notifications</span>
           <Switch checked={p.notificationsEnabled} onCheckedChange={(v) => upd.mutate({ data: { notificationsEnabled: v } })} data-testid="switch-notifications" /></div>
-        <Link href="/focus" className={row} data-testid="link-retake-check"><ClipboardCheck className="h-5 w-5 text-primary" /><span className="flex-1 font-medium">Retake skills check</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
+        <Link href="/onboarding/skills-areas" className={row} data-testid="link-retake-check"><ClipboardCheck className="h-5 w-5 text-primary" /><span className="flex-1 font-medium">Retake skills check</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
         <Link href="/onboarding" className={row} data-testid="link-view-onboarding"><PlayCircle className="h-5 w-5 text-primary" /><span className="flex-1 font-medium">View onboarding</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
         <button className={cn(row, "text-destructive")} onClick={handleLogout} disabled={loggingOut} data-testid="button-logout"><LogOut className="h-5 w-5" /><span className="flex-1 font-medium">{loggingOut ? "Logging out..." : "Log out"}</span></button>
       </section>

@@ -34,25 +34,33 @@ function useSave(next: string) {
 
 export function Goal() {
   const { data: p } = useGetProfile();
-  const [goal, setGoal] = useState<ProfileUpdateGoalType>("starting_out");
+  const qc = useQueryClient();
+  const [, go] = useLocation();
+  const [goal, setGoal] = useState<ProfileUpdateGoalType>("level_up");
   useEffect(() => { if (p?.goalType) setGoal(p.goalType); }, [p?.goalType]);
-  const save = useSave("/onboarding/plan");
+  const save = useUpdateProfile({
+    mutation: {
+      onSuccess: () => {
+        invalidateAll(qc);
+        go(goal === "level_up" ? "/onboarding/skills-areas" : "/onboarding/plan");
+      },
+    },
+  });
   const opts = [
-    { id: "starting_out" as const, icon: Sprout, t: "I'm just starting out", d: "New to the field. Build strong foundations first." },
-    { id: "level_up" as const, icon: TrendingUp, t: "I want to level up", d: "I have some skills. Close the gaps and get hired." },
+    { id: "starting_out" as const, icon: Sprout, t: "I'm just starting out", d: "I want to learn a new skill from the basics." },
+    { id: "level_up" as const, icon: TrendingUp, t: "I want to level up", d: "I already have some skills and want to see how job-ready I am." },
   ];
   return (
-    <Frame back="/signup" title="What brings you here?" sub="Getting started — we'll shape your path around it."
+    <Frame back="/intro" title="What brings you here?" sub="Tell us where you're starting from so we can guide you the right way."
       footer={<button className={primaryBtn} disabled={save.isPending} onClick={() => save.mutate({ data: { goalType: goal } })} data-testid="button-continue">Continue</button>}>
       <div className="space-y-3">
         {opts.map((o) => {
           const on = goal === o.id;
           return (
             <button key={o.id} onClick={() => setGoal(o.id)} data-testid={`card-goal-${o.id}`}
-              className={cn("w-full text-left p-5 rounded-2xl border-2 flex gap-4 items-center transition-all", on ? "border-primary sb-blue" : "border-transparent bg-card shadow-sm hover:border-input")}>
-              <div className={cn("h-12 w-12 rounded-xl grid place-items-center", on ? "bg-primary text-primary-foreground" : "bg-muted text-primary")}><o.icon className="h-6 w-6" /></div>
-              <div className="flex-1"><div className="font-display font-bold">{o.t}</div><div className="text-sm text-muted-foreground">{o.d}</div></div>
-              <span className={cn("h-6 w-6 rounded-full border-2 grid place-items-center", on ? "bg-primary border-primary text-white" : "border-input")}>{on && <Check className="h-3.5 w-3.5 sb-pop" />}</span>
+              className={cn("w-full text-left p-5 rounded-2xl border-2 flex gap-4 items-center transition-all", on ? "border-primary sb-blue" : "border-input bg-card hover:border-primary/40")}>
+              <div className="flex-1"><div className="font-display font-bold text-foreground">{o.t}</div><div className="text-sm text-muted-foreground mt-0.5">{o.d}</div></div>
+              <span className={cn("h-6 w-6 rounded-full border-2 shrink-0 grid place-items-center", on ? "bg-primary border-primary text-white" : "border-input")}>{on && <span className="h-2.5 w-2.5 rounded-full bg-white" />}</span>
             </button>
           );
         })}

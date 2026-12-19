@@ -2,32 +2,35 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, BookOpen, Sparkles, Target } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useUseDemoProfile } from "@workspace/api-client-react";
-import { Logo, invalidateAll } from "@/lib/sb";
+import { invalidateAll } from "@/lib/sb";
 import { ghostBtn, primaryBtn } from "@/pages/auth";
 import { cn } from "@/lib/utils";
 
-function GoogleMark() {
+function SkillBridgeAiWordmark({ large }: { large?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
-      <path
-        fill="#EA4335"
-        d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"
-      />
-    </svg>
+    <div className={cn("inline-flex items-center gap-2", large ? "scale-110" : "")}>
+      <span className="font-display font-extrabold tracking-tight text-3xl sm:text-4xl">
+        <span className="text-accent">Skill</span>
+        <span className="text-primary">Bridge</span>
+      </span>
+      <span className="inline-flex items-center gap-1 rounded-xl bg-primary text-white font-display font-extrabold text-sm sm:text-base px-2.5 py-1 shadow-sm">
+        AI <Sparkles className="h-3.5 w-3.5 text-accent" />
+      </span>
+    </div>
   );
 }
 
 export function IntroSplashLogin() {
-  const [phase, setPhase] = useState<"splash" | "login">("splash");
+  const [phase, setPhase] = useState<"splash" | "welcome">("splash");
   const qc = useQueryClient();
   const [, go] = useLocation();
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setPhase("login");
-    }, 1500);
+      setPhase("welcome");
+    }, 1400);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -35,168 +38,101 @@ export function IntroSplashLogin() {
     mutation: {
       onSuccess: () => {
         invalidateAll(qc);
-        go("/");
+        go("/onboarding/goal");
       },
     },
   });
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden relative sb-canvas">
+    <div className="min-h-[100dvh] w-full overflow-x-hidden relative bg-card sm:sb-canvas">
       <AnimatePresence mode="wait">
         {phase === "splash" ? (
           <motion.div
             key="splash"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 1.22 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, scale: 1.18 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             data-testid="intro-splash"
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-primary text-primary-foreground px-6 overflow-hidden"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white px-6"
           >
-            <div className="pointer-events-none absolute -top-28 -right-24 h-80 w-80 rounded-full bg-accent/25 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-white/10 blur-3xl" />
-
             <motion.div
-              initial={{ scale: 0.72, opacity: 0, y: 14 }}
+              initial={{ scale: 0.78, opacity: 0, y: 12 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              transition={{
-                type: "spring",
-                stiffness: 180,
-                damping: 18,
-                delay: 0.08,
-              }}
-              className="relative flex flex-col items-center text-center"
+              transition={{ type: "spring", stiffness: 180, damping: 18 }}
+              className="flex flex-col items-center text-center"
             >
-              <div className="h-20 w-20 rounded-3xl bg-white/12 border border-white/20 shadow-2xl grid place-items-center mb-5 backdrop-blur-sm">
-                <svg viewBox="0 0 28 28" className="h-12 w-12" aria-hidden>
-                  <path
-                    d="M5 18c2-6 16-6 18 0"
-                    fill="none"
-                    stroke="hsl(22 92% 54%)"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M7 18v3M14 14v7M21 18v3"
-                    stroke="#fff"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
-                SkillBridge
-              </h1>
-              <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.45 }}
-                className="mt-2.5 text-sm sm:text-base text-white/75 font-medium"
-              >
-                Find the skills that get you hired
-              </motion.p>
+              <SkillBridgeAiWordmark large />
             </motion.div>
           </motion.div>
         ) : (
           <motion.div
-            key="login"
-            initial={{ opacity: 0, scale: 0.94 }}
+            key="welcome"
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             data-testid="intro-login-page"
-            className="min-h-[100dvh] flex flex-col items-center justify-center px-5 py-10 sm:py-14"
+            className="min-h-[100dvh] flex items-stretch sm:items-center justify-center sm:px-4 sm:py-8"
           >
-            <div className="w-full max-w-md">
-              <div className="flex flex-col items-center text-center mb-7">
-                <Logo className="justify-center" />
-                <h1 className="mt-5 font-display text-2xl sm:text-3xl font-extrabold text-foreground leading-tight">
-                  Build the skills that get you{" "}
-                  <span className="text-accent">hired</span>
+            <div className="w-full max-w-md bg-card sm:rounded-3xl sm:border sm:shadow-xl min-h-[100dvh] sm:min-h-[680px] flex flex-col px-6 py-8">
+              <div className="flex-1 flex flex-col justify-center">
+                <div className="rounded-3xl sb-blue p-6 relative overflow-hidden">
+                  <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-accent/85" />
+                  <div className="absolute -left-6 -bottom-6 h-20 w-20 rounded-full bg-primary/10" />
+                  <div className="relative bg-white rounded-2xl p-5 shadow-md">
+                    <span className="inline-block text-[11px] font-bold rounded-full sb-yellow text-accent px-2.5 py-0.5">
+                      Closest match
+                    </span>
+                    <div className="font-display text-4xl font-extrabold text-foreground mt-2">
+                      62%
+                    </div>
+                    <div className="text-sm text-muted-foreground mt-0.5">
+                      Job-ready for <b className="text-foreground">Data Analyst</b>
+                    </div>
+                    <div className="mt-3.5 h-2 rounded-full bg-secondary overflow-hidden">
+                      <div className="h-full w-[62%] bg-primary rounded-full" />
+                    </div>
+                  </div>
+                </div>
+
+                <h1 className="mt-8 font-display text-3xl font-extrabold text-foreground leading-[1.15]">
+                  Find the skills that get you hired
                 </h1>
-                <p className="mt-2.5 text-sm text-muted-foreground leading-relaxed max-w-sm">
-                  SkillBridge maps your career skill gaps, curates the best free
-                  courses into a clear starter path, and pairs you with a live
-                  AI Learning Assistant.
+                <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+                  Take a quick skills check, see what&apos;s missing for your dream job, and get a learning path made just for you.
                 </p>
 
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full sb-blue text-primary px-3 py-1 text-xs font-semibold">
-                    <Target className="h-3.5 w-3.5" /> Job-Ready Score
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full sb-blue text-primary px-3 py-1 text-xs font-semibold">
-                    <BookOpen className="h-3.5 w-3.5" /> Free Curated Paths
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full sb-yellow text-primary px-3 py-1 text-xs font-semibold">
-                    <Sparkles className="h-3.5 w-3.5 text-accent" /> Live AI
-                    Tutor
-                  </span>
+                <div className="flex gap-1.5 mt-6">
+                  <span className="h-1.5 w-6 rounded-full bg-primary" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-input" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-input" />
                 </div>
               </div>
 
-              <div className="sb-card p-6 sm:p-7 space-y-3">
-                <div className="text-center mb-2">
-                  <h2 className="text-lg font-extrabold text-foreground">
-                    Log in or create your account
-                  </h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Sign in securely with Google or email to save your progress.
-                  </p>
-                </div>
-
+              <div className="space-y-3 pt-8">
+                <Link
+                  href="/sign-up"
+                  data-testid="button-intro-get-started"
+                  className={cn(primaryBtn, "flex items-center justify-center text-sm")}
+                >
+                  Get started
+                </Link>
                 <Link
                   href="/sign-in"
-                  data-testid="button-intro-google"
-                  className={cn(
-                    ghostBtn,
-                    "flex items-center justify-center gap-2.5 text-sm border-slate-200 hover:bg-secondary/60",
-                  )}
+                  data-testid="button-intro-have-account"
+                  className={cn(ghostBtn, "flex items-center justify-center text-sm")}
                 >
-                  <GoogleMark />
-                  Continue with Google
+                  I already have an account
                 </Link>
-
-                <Link
-                  href="/sign-in"
-                  data-testid="button-intro-login"
-                  className={cn(
-                    primaryBtn,
-                    "flex items-center justify-center gap-2 text-sm",
-                  )}
-                >
-                  Log in with Email <ArrowRight className="h-4 w-4" />
-                </Link>
-
-                <div className="flex items-center gap-3 py-1 text-xs text-muted-foreground">
-                  <span className="h-px flex-1 bg-border" />
-                  or
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-
                 <button
                   type="button"
                   onClick={() => demo.mutate()}
                   disabled={demo.isPending}
                   data-testid="button-intro-demo"
-                  className="w-full h-11 rounded-xl sb-yellow font-semibold text-sm text-primary flex items-center justify-center gap-2 hover:brightness-[.98] transition"
+                  className="w-full h-10 text-xs font-semibold text-muted-foreground hover:text-primary transition"
                 >
-                  <Sparkles className="h-4 w-4 text-accent" />
-                  {demo.isPending
-                    ? "Loading Amina..."
-                    : "Preview as Amina (Demo)"}
+                  {demo.isPending ? "Loading demo..." : "Or try the step-by-step demo as Amina"}
                 </button>
-
-                <div className="pt-3 border-t flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    New to SkillBridge?
-                  </span>
-                  <Link
-                    href="/sign-up"
-                    className="text-primary font-semibold hover:underline"
-                    data-testid="link-intro-signup"
-                  >
-                    Create account
-                  </Link>
-                </div>
               </div>
             </div>
           </motion.div>

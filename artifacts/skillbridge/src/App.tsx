@@ -19,6 +19,12 @@ import Focus from '@/pages/focus';
 import Profile from '@/pages/profile';
 import { OnboardingWelcome } from '@/pages/auth';
 import { Goal, Plan, StarterPath } from '@/pages/onboarding-steps';
+import {
+  SkillAreasStep,
+  SkillsCheckStep,
+  ResultsStep,
+  ChooseFocusStep,
+} from '@/pages/skills-check-flow';
 import { IntroSplashLogin } from '@/pages/intro';
 
 const clerkPubKey = publishableKeyFromHost(
@@ -159,6 +165,10 @@ function HomeGate() {
     return <IntroSplashLogin />;
   }
 
+  if (profile && !profile.onboardingCompleted) {
+    return <Redirect to="/onboarding/goal" />;
+  }
+
   return <Home />;
 }
 
@@ -175,6 +185,10 @@ function Router() {
           <Route path="/signup">{() => <Redirect to="/sign-up" />}</Route>
           <Route path="/onboarding" component={OnboardingWelcome} />
           <Route path="/onboarding/goal" component={Goal} />
+          <Route path="/onboarding/skills-areas" component={SkillAreasStep} />
+          <Route path="/onboarding/skills-check" component={SkillsCheckStep} />
+          <Route path="/onboarding/results" component={ResultsStep} />
+          <Route path="/onboarding/focus" component={ChooseFocusStep} />
           <Route path="/onboarding/plan" component={Plan} />
           <Route path="/onboarding/starter-path" component={StarterPath} />
           <Route path="/learn" component={Learn} />
