@@ -138,7 +138,9 @@ export function Login() {
         <div className="text-right"><button type="button" onClick={() => setErr("Password reset isn't available in this demo yet.")} className="text-sm text-primary font-medium" data-testid="button-forgot">Forgot password?</button></div>
         <button className={primaryBtn} disabled={login.isPending} data-testid="button-login">{login.isPending ? "Logging in..." : "Log in"}</button>
       </form>
-      <button onClick={() => demo.mutate()} disabled={demo.isPending} className="mt-3 w-full h-12 rounded-xl sb-yellow font-semibold text-primary flex items-center justify-center gap-2 hover:brightness-[.98]" data-testid="button-demo">
+      <div className="flex items-center gap-3 my-4 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+      <button type="button" onClick={() => demo.mutate()} disabled={demo.isPending} className={cn(ghostBtn, "flex items-center justify-center gap-2")} data-testid="button-google-login"><GoogleMark /> Continue with Google</button>
+      <button onClick={() => demo.mutate()} disabled={demo.isPending} className="mt-2.5 w-full h-12 rounded-xl sb-yellow font-semibold text-primary flex items-center justify-center gap-2 hover:brightness-[.98]" data-testid="button-demo">
         <Sparkles className="h-4 w-4 text-accent" />{demo.isPending ? "Loading Amina..." : "Continue as Amina (Demo)"}</button>
       <p className="text-center text-sm text-muted-foreground mt-6">New to SkillBridge? <Link href="/signup" className="text-primary font-semibold" data-testid="link-signup">Sign up</Link></p>
     </AuthFrame>

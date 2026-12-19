@@ -15,8 +15,19 @@ import {
   useUseDemoProfile,
 } from "@workspace/api-client-react";
 import { Logo, invalidateAll } from "@/lib/sb";
-import { field, primaryBtn } from "@/pages/auth";
+import { field, ghostBtn, primaryBtn } from "@/pages/auth";
 import { cn } from "@/lib/utils";
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+      <path
+        fill="#EA4335"
+        d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"
+      />
+    </svg>
+  );
+}
 
 export function IntroSplashLogin() {
   const [phase, setPhase] = useState<"splash" | "login">("splash");
@@ -239,12 +250,32 @@ export function IntroSplashLogin() {
                   </button>
                 </form>
 
+                <div className="flex items-center gap-3 my-4 text-xs text-muted-foreground">
+                  <span className="h-px flex-1 bg-border" />
+                  or
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => demo.mutate()}
+                  disabled={demo.isPending}
+                  data-testid="button-intro-google"
+                  className={cn(
+                    ghostBtn,
+                    "flex items-center justify-center gap-2.5 text-sm",
+                  )}
+                >
+                  <GoogleMark />
+                  {demo.isPending ? "Signing in..." : "Continue with Google"}
+                </button>
+
                 <button
                   type="button"
                   onClick={() => demo.mutate()}
                   disabled={demo.isPending}
                   data-testid="button-intro-demo"
-                  className="mt-3 w-full h-11 rounded-xl sb-yellow font-semibold text-sm text-primary flex items-center justify-center gap-2 hover:brightness-[.98] transition"
+                  className="mt-2.5 w-full h-11 rounded-xl sb-yellow font-semibold text-sm text-primary flex items-center justify-center gap-2 hover:brightness-[.98] transition"
                 >
                   <Sparkles className="h-4 w-4 text-accent" />
                   {demo.isPending
