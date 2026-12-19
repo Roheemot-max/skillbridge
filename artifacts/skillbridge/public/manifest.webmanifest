@@ -1,0 +1,17 @@
+{
+  "name": "SkillBridge",
+  "short_name": "SkillBridge",
+  "description": "Build job-ready career skills with personalized learning paths and an AI Learning Assistant.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#102a5c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

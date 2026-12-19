@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { BookOpen, Home, LineChart, Sparkles, Target, User } from "lucide-react";
 import { useGetProfile } from "@workspace/api-client-react";
+import { InstallAppPopup } from "@/components/install-app-popup";
 import { Logo } from "@/lib/sb";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ export function AskAiFab() {
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const { data: profile } = useGetProfile();
-  if (BARE.some((b) => loc.startsWith(b))) return <div className="min-h-[100dvh] sb-canvas">{children}</div>;
+  if (BARE.some((b) => loc.startsWith(b))) return <div className="min-h-[100dvh] sb-canvas">{children}<InstallAppPopup /></div>;
   const initials = (profile?.fullName ?? "S B").split(" ").map((p) => p[0]).slice(0, 2).join("");
   return (
     <div className="min-h-[100dvh] sb-canvas md:flex">
@@ -64,6 +65,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div key={loc} className="sb-rise max-w-5xl mx-auto px-4 sm:px-6 md:px-10 pt-6 md:pt-10">{children}</div>
       </main>
       {loc !== "/assistant" && <AskAiFab />}
+      <InstallAppPopup />
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-card/95 backdrop-blur border-t grid grid-cols-4 pb-[env(safe-area-inset-bottom)]">
         {tabs.map((t) => {
           const a = isActive(loc, t.href);
