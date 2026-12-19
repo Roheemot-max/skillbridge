@@ -3,13 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SkillBridge career-learning platform API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Learner session and account operations
+  - name: profile
+    description: Learner profile and onboarding preferences
+  - name: dashboard
+    description: Personalized dashboard and career tracks
+  - name: courses
+    description: Course catalog, details, enrollments, and progress
+  - name: assistant
+    description: AI Learning Assistant chat
 paths:
   /healthz:
     get:
@@ -24,6 +34,338 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get active learner profile
+      responses:
+        "200":
+          description: Current learner profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearnerProfile"
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update learner profile and onboarding preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated learner profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearnerProfile"
+
+  /auth/signup:
+    post:
+      operationId: signUpLearner
+      tags: [auth]
+      summary: Create a new learner account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpInput"
+      responses:
+        "201":
+          description: Learner created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearnerProfile"
+        "400":
+          description: Invalid input or email already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginLearner
+      tags: [auth]
+      summary: Log in an existing learner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Authenticated learner profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearnerProfile"
+        "401":
+          description: Invalid email or password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logoutLearner
+      tags: [auth]
+      summary: Log out current learner
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionStatus"
+
+  /auth/demo:
+    post:
+      operationId: useDemoProfile
+      tags: [auth]
+      summary: Switch to the seeded Amina Bello demo learner profile
+      responses:
+        "200":
+          description: Demo learner profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearnerProfile"
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get personalized home dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /career-tracks:
+    get:
+      operationId: listCareerTracks
+      tags: [dashboard]
+      summary: List available career tracks with match percentages and skill gaps
+      responses:
+        "200":
+          description: Career tracks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CareerTrack"
+
+  /courses:
+    get:
+      operationId: listCourses
+      tags: [courses]
+      summary: List courses with optional filter chip, track, and search query
+      parameters:
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, free, beginner, under4weeks, saved]
+        - name: trackId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Filtered list of courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourseSummary"
+
+  /courses/{courseId}:
+    get:
+      operationId: getCourse
+      tags: [courses]
+      summary: Get detailed course information including modules and enrollment state
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Course details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseDetail"
+        "404":
+          description: Course not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/enroll:
+    post:
+      operationId: enrollCourse
+      tags: [courses]
+      summary: Start or enroll in a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated course details with enrollment active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseDetail"
+        "404":
+          description: Course not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/save:
+    post:
+      operationId: toggleSaveCourse
+      tags: [courses]
+      summary: Toggle save-for-later bookmark on a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated course details with saved state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseDetail"
+        "404":
+          description: Course not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/modules/{moduleId}:
+    patch:
+      operationId: toggleModuleCompletion
+      tags: [courses]
+      summary: Mark a course module completed or incomplete
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: moduleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModuleProgressUpdate"
+      responses:
+        "200":
+          description: Updated course details with recalculated progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseDetail"
+        "404":
+          description: Course or module not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /progress:
+    get:
+      operationId: getProgress
+      tags: [courses]
+      summary: Get learner progress across enrolled courses and career skills
+      responses:
+        "200":
+          description: Progress summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressSummary"
+
+  /assistant/messages:
+    get:
+      operationId: listAssistantMessages
+      tags: [assistant]
+      summary: List AI Learning Assistant messages and suggested prompts
+      responses:
+        "200":
+          description: Assistant conversation state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatState"
+    post:
+      operationId: sendAssistantMessage
+      tags: [assistant]
+      summary: Send a question to the AI Learning Assistant and get a reply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantMessageInput"
+      responses:
+        "201":
+          description: Saved user message and AI reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantExchange"
+    delete:
+      operationId: clearAssistantMessages
+      tags: [assistant]
+      summary: Reset the AI Learning Assistant conversation
+      responses:
+        "200":
+          description: Conversation cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +376,469 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    ActionStatus:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+        - ok
+
+    SkillItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        priority:
+          type: string
+          enum: [high, medium, foundation]
+        completed:
+          type: boolean
+        subtitle:
+          type: ["string", "null"]
+      required:
+        - id
+        - name
+        - priority
+        - completed
+
+    CareerTrack:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        matchPercent:
+          type: integer
+        isRecommended:
+          type: boolean
+        gapsToClose:
+          type: integer
+        estimatedMonths:
+          type: integer
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/SkillItem"
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - matchPercent
+        - isRecommended
+        - gapsToClose
+        - estimatedMonths
+        - skills
+
+    LearnerProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        email:
+          type: string
+        country:
+          type: string
+        city:
+          type: string
+        headline:
+          type: string
+        goalType:
+          type: string
+          enum: [starting_out, level_up]
+        selectedTrackId:
+          type: integer
+        selectedTrackName:
+          type: string
+        weeklyHours:
+          type: string
+        onboardingCompleted:
+          type: boolean
+        notificationsEnabled:
+          type: boolean
+        jobReadyScore:
+          type: integer
+        isAuthenticated:
+          type: boolean
+        skills:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - fullName
+        - email
+        - country
+        - city
+        - headline
+        - goalType
+        - selectedTrackId
+        - selectedTrackName
+        - weeklyHours
+        - onboardingCompleted
+        - notificationsEnabled
+        - jobReadyScore
+        - isAuthenticated
+        - skills
+
+    SignUpInput:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          minLength: 3
+        password:
+          type: string
+          minLength: 8
+        country:
+          type: string
+          minLength: 1
+      required:
+        - fullName
+        - email
+        - password
+        - country
+
+    LoginInput:
+      type: object
+      properties:
+        email:
+          type: string
+          minLength: 3
+        password:
+          type: string
+          minLength: 1
+      required:
+        - email
+        - password
+
+    ProfileUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        headline:
+          type: string
+        goalType:
+          type: string
+          enum: [starting_out, level_up]
+        selectedTrackId:
+          type: integer
+        weeklyHours:
+          type: string
+        onboardingCompleted:
+          type: boolean
+        notificationsEnabled:
+          type: boolean
+        skills:
+          type: array
+          items:
+            type: string
+
+    CourseSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        trackId:
+          type: integer
+        trackName:
+          type: string
+        title:
+          type: string
+        provider:
+          type: string
+        durationWeeks:
+          type: integer
+        durationLabel:
+          type: string
+        level:
+          type: string
+          enum: [Beginner, Intermediate, Advanced]
+        costLabel:
+          type: string
+        isFree:
+          type: boolean
+        iconType:
+          type: string
+          enum: [code, chart, database, stats, design, product]
+        shortSummary:
+          type: string
+        isEnrolled:
+          type: boolean
+        isSaved:
+          type: boolean
+        progressPercent:
+          type: integer
+        completedModules:
+          type: integer
+        totalModules:
+          type: integer
+      required:
+        - id
+        - trackId
+        - trackName
+        - title
+        - provider
+        - durationWeeks
+        - durationLabel
+        - level
+        - costLabel
+        - isFree
+        - iconType
+        - shortSummary
+        - isEnrolled
+        - isSaved
+        - progressPercent
+        - completedModules
+        - totalModules
+
+    CourseModule:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        durationMinutes:
+          type: integer
+        orderIndex:
+          type: integer
+        completed:
+          type: boolean
+      required:
+        - id
+        - title
+        - durationMinutes
+        - orderIndex
+        - completed
+
+    CourseDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        trackId:
+          type: integer
+        trackName:
+          type: string
+        title:
+          type: string
+        provider:
+          type: string
+        durationWeeks:
+          type: integer
+        durationLabel:
+          type: string
+        level:
+          type: string
+          enum: [Beginner, Intermediate, Advanced]
+        costLabel:
+          type: string
+        isFree:
+          type: boolean
+        iconType:
+          type: string
+          enum: [code, chart, database, stats, design, product]
+        shortSummary:
+          type: string
+        whyThisCourse:
+          type: string
+        learningOutcomes:
+          type: array
+          items:
+            type: string
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseModule"
+        isEnrolled:
+          type: boolean
+        isSaved:
+          type: boolean
+        progressPercent:
+          type: integer
+        completedModules:
+          type: integer
+        totalModules:
+          type: integer
+      required:
+        - id
+        - trackId
+        - trackName
+        - title
+        - provider
+        - durationWeeks
+        - durationLabel
+        - level
+        - costLabel
+        - isFree
+        - iconType
+        - shortSummary
+        - whyThisCourse
+        - learningOutcomes
+        - modules
+        - isEnrolled
+        - isSaved
+        - progressPercent
+        - completedModules
+        - totalModules
+
+    ModuleProgressUpdate:
+      type: object
+      properties:
+        completed:
+          type: boolean
+      required:
+        - completed
+
+    DashboardSummary:
+      type: object
+      properties:
+        profile:
+          $ref: "#/components/schemas/LearnerProfile"
+        activeTrack:
+          $ref: "#/components/schemas/CareerTrack"
+        continueCourse:
+          anyOf:
+            - $ref: "#/components/schemas/CourseSummary"
+            - type: "null"
+        recommendedCourses:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseSummary"
+        completedModulesCount:
+          type: integer
+        totalModulesCount:
+          type: integer
+        hoursLogged:
+          type: number
+      required:
+        - profile
+        - activeTrack
+        - continueCourse
+        - recommendedCourses
+        - completedModulesCount
+        - totalModulesCount
+        - hoursLogged
+
+    ProgressSummary:
+      type: object
+      properties:
+        jobReadyScore:
+          type: integer
+        trackName:
+          type: string
+        estimatedMonths:
+          type: integer
+        weeklyHours:
+          type: string
+        hoursLogged:
+          type: number
+        completedSkillsCount:
+          type: integer
+        totalSkillsCount:
+          type: integer
+        enrolledCourses:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseSummary"
+        savedCourses:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseSummary"
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/SkillItem"
+      required:
+        - jobReadyScore
+        - trackName
+        - estimatedMonths
+        - weeklyHours
+        - hoursLogged
+        - completedSkillsCount
+        - totalSkillsCount
+        - enrolledCourses
+        - savedCourses
+        - skills
+
+    AssistantMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - role
+        - content
+        - createdAt
+
+    AssistantChatState:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssistantMessage"
+        suggestedPrompts:
+          type: array
+          items:
+            type: string
+      required:
+        - messages
+        - suggestedPrompts
+
+    AssistantMessageInput:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+        courseContext:
+          type: ["string", "null"]
+      required:
+        - content
+
+    AssistantExchange:
+      type: object
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/AssistantMessage"
+        assistantMessage:
+          $ref: "#/components/schemas/AssistantMessage"
+      required:
+        - userMessage
+        - assistantMessage

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "SkillBridge"
+description = "SkillBridge is a career-learning web application for aspiring Data Analysts, Product Managers, and UI/UX Designers. It guides learners through goal onboarding, builds a personalized starter learning path with skill-gap analysis, offers filterable course recommendations and detailed course views, tracks course progress and job-readiness scores, and includes an interactive AI Learning Assistant."
+version = "1.0.0"
+id = "artifacts/skillbridge"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22143
+
+[services.development]
+run = "pnpm --filter @workspace/skillbridge run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/skillbridge", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/skillbridge/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22143"
+BASE_PATH = "/"
