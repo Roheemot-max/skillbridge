@@ -43,6 +43,7 @@ export async function ensureSeeded(): Promise<void> {
 async function runSeed(): Promise<void> {
   const existingTracks = await db.select().from(careerTracksTable).limit(1);
   if (existingTracks.length > 0) {
+    await ensureAdditionalCareerTracks();
     return;
   }
 
@@ -453,6 +454,470 @@ async function runSeed(): Promise<void> {
   ]);
 
   logger.info("SkillBridge seed complete.");
+  await ensureAdditionalCareerTracks();
+}
+
+const ADDITIONAL_TRACKS: Array<{
+  slug: string;
+  name: string;
+  description: string;
+  baseMatchPercent: number;
+  gapsToClose: number;
+  estimatedMonths: number;
+  skills: Array<{
+    name: string;
+    priority: "foundation" | "high" | "medium";
+    subtitle: string;
+  }>;
+  courses: Array<{
+    title: string;
+    provider: string;
+    durationWeeks: number;
+    durationLabel: string;
+    level: "Beginner" | "Intermediate";
+    costLabel: string;
+    iconType: "code" | "chart" | "database" | "stats" | "design" | "product";
+    shortSummary: string;
+    whyThisCourse: string;
+    learningOutcomesJson: string[];
+  }>;
+}> = [
+  {
+    slug: "software-developer",
+    name: "Software Developer",
+    description:
+      "Build full-stack web applications with modern JavaScript, TypeScript, REST APIs, and Git.",
+    baseMatchPercent: 45,
+    gapsToClose: 4,
+    estimatedMonths: 6,
+    skills: [
+      { name: "HTML, CSS & responsive UI", priority: "foundation", subtitle: "Accessible layouts and modern styling" },
+      { name: "JavaScript & TypeScript", priority: "high", subtitle: "Core language fundamentals and async patterns" },
+      { name: "React & frontend state", priority: "high", subtitle: "Component architecture and data fetching" },
+      { name: "REST APIs & databases", priority: "medium", subtitle: "Node.js, Express, and PostgreSQL" },
+      { name: "Git & automated testing", priority: "medium", subtitle: "Pull requests, unit tests, and debugging" },
+    ],
+    courses: [
+      {
+        title: "Full-Stack Web Foundations",
+        provider: "freeCodeCamp",
+        durationWeeks: 6,
+        durationLabel: "6 weeks",
+        level: "Beginner",
+        costLabel: "Free",
+        iconType: "code",
+        shortSummary: "Build responsive websites and interactive apps with HTML, CSS, JavaScript, and React.",
+        whyThisCourse: "Hands-on web projects are the fastest way to prove you can build real software.",
+        learningOutcomesJson: [
+          "Semantic HTML and responsive Flexbox/Grid layouts",
+          "Modern JavaScript functions, arrays, and async fetch",
+          "Building reusable React components",
+          "Deploying a live portfolio web app",
+        ],
+      },
+      {
+        title: "Backend APIs & Databases",
+        provider: "The Odin Project",
+        durationWeeks: 4,
+        durationLabel: "4 weeks",
+        level: "Intermediate",
+        costLabel: "Free",
+        iconType: "database",
+        shortSummary: "Design REST APIs, model relational tables in PostgreSQL, and handle authentication.",
+        whyThisCourse: "Full-stack employers expect developers to connect frontend interfaces to real APIs.",
+        learningOutcomesJson: [
+          "Designing clean REST endpoints in Node.js",
+          "Modeling relational schemas with SQL",
+          "Validating input and handling errors cleanly",
+          "Shipping an end-to-end API project",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "digital-marketing",
+    name: "Digital Marketing",
+    description:
+      "Grow audiences and revenue through SEO, paid acquisition, content strategy, and campaign analytics.",
+    baseMatchPercent: 42,
+    gapsToClose: 4,
+    estimatedMonths: 4,
+    skills: [
+      { name: "Marketing funnels & positioning", priority: "foundation", subtitle: "Audience personas and value messaging" },
+      { name: "SEO & content strategy", priority: "high", subtitle: "Keyword research and organic growth" },
+      { name: "Paid social & search ads", priority: "high", subtitle: "Meta & Google Ads targeting and budgets" },
+      { name: "Email & lifecycle campaigns", priority: "medium", subtitle: "Segmentation, automation, and conversion" },
+      { name: "Google Analytics & attribution", priority: "medium", subtitle: "Measuring ROAS, CAC, and funnel drop-off" },
+    ],
+    courses: [
+      {
+        title: "Digital Marketing & E-commerce",
+        provider: "Google Career",
+        durationWeeks: 5,
+        durationLabel: "5 weeks",
+        level: "Beginner",
+        costLabel: "Free to audit",
+        iconType: "chart",
+        shortSummary: "Master SEO, SEM, email marketing, and analytics to attract and convert customers online.",
+        whyThisCourse: "Gives you the complete marketing toolkit recruiters test for in junior growth roles.",
+        learningOutcomesJson: [
+          "Mapping customer acquisition funnels",
+          "Running keyword research and on-page SEO",
+          "Planning and optimizing paid ad campaigns",
+          "Reporting conversion metrics in GA4",
+        ],
+      },
+      {
+        title: "Content & Social Growth Strategy",
+        provider: "HubSpot Academy",
+        durationWeeks: 3,
+        durationLabel: "3 weeks",
+        level: "Beginner",
+        costLabel: "Free",
+        iconType: "product",
+        shortSummary: "Create repeatable content calendars, landing pages, and retention email flows.",
+        whyThisCourse: "Practical campaign samples help your portfolio stand out immediately.",
+        learningOutcomesJson: [
+          "Crafting high-converting landing page copy",
+          "Building a 30-day organic content calendar",
+          "Designing automated welcome email sequences",
+          "Measuring engagement and lead conversion",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cybersecurity",
+    name: "Cybersecurity",
+    description:
+      "Protect networks, cloud systems, and user data with threat detection, incident response, and security fundamentals.",
+    baseMatchPercent: 38,
+    gapsToClose: 4,
+    estimatedMonths: 6,
+    skills: [
+      { name: "Networking & Linux basics", priority: "foundation", subtitle: "TCP/IP, DNS, firewalls, and shell commands" },
+      { name: "Threat detection & SIEM", priority: "high", subtitle: "Log analysis, alerts, and triage workflows" },
+      { name: "Vulnerability assessment", priority: "high", subtitle: "OWASP Top 10 and remediation steps" },
+      { name: "Incident response", priority: "medium", subtitle: "Containment, root-cause analysis, and reporting" },
+      { name: "Cloud & IAM security", priority: "medium", subtitle: "Least privilege, encryption, and compliance" },
+    ],
+    courses: [
+      {
+        title: "Cybersecurity Foundations",
+        provider: "Google Career",
+        durationWeeks: 5,
+        durationLabel: "5 weeks",
+        level: "Beginner",
+        costLabel: "Free to audit",
+        iconType: "database",
+        shortSummary: "Learn security frameworks, network defense, Linux CLI, and SOC analyst workflows.",
+        whyThisCourse: "Covers the exact security concepts assessed in entry-level SOC and IT security interviews.",
+        learningOutcomesJson: [
+          "Understanding CIA triad, threats, and risk frameworks",
+          "Navigating Linux and inspecting network traffic",
+          "Reading SIEM alerts and identifying anomalies",
+          "Writing a clear incident response report",
+        ],
+      },
+      {
+        title: "Web Application Security Basics",
+        provider: "PortSwigger Academy",
+        durationWeeks: 3,
+        durationLabel: "3 weeks",
+        level: "Intermediate",
+        costLabel: "Free",
+        iconType: "code",
+        shortSummary: "Explore common web vulnerabilities like SQL injection, XSS, and broken auth in safe labs.",
+        whyThisCourse: "Interactive labs build real defensive intuition employers value.",
+        learningOutcomesJson: [
+          "Preventing SQL injection and XSS vulnerabilities",
+          "Securing authentication and session tokens",
+          "Testing APIs for access control flaws",
+          "Documenting reproducible security findings",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cloud-devops",
+    name: "Cloud & DevOps",
+    description:
+      "Deploy, automate, and scale reliable cloud infrastructure using Linux, Docker, CI/CD, and AWS.",
+    baseMatchPercent: 40,
+    gapsToClose: 4,
+    estimatedMonths: 6,
+    skills: [
+      { name: "Linux & shell scripting", priority: "foundation", subtitle: "Processes, permissions, and automation scripts" },
+      { name: "Docker & containers", priority: "high", subtitle: "Dockerfiles, images, and multi-service setups" },
+      { name: "Cloud architecture (AWS)", priority: "high", subtitle: "Compute, storage, networking, and IAM" },
+      { name: "CI/CD pipelines", priority: "medium", subtitle: "Automated builds, tests, and deployments" },
+      { name: "Monitoring & observability", priority: "medium", subtitle: "Logs, metrics, alerts, and uptime SLOs" },
+    ],
+    courses: [
+      {
+        title: "Cloud Practitioner Essentials",
+        provider: "AWS Skill Builder",
+        durationWeeks: 4,
+        durationLabel: "4 weeks",
+        level: "Beginner",
+        costLabel: "Free",
+        iconType: "database",
+        shortSummary: "Understand cloud compute, storage, VPC networking, IAM security, and cost optimization.",
+        whyThisCourse: "Cloud fluency is the foundation for every modern DevOps and infrastructure role.",
+        learningOutcomesJson: [
+          "Core AWS compute, storage, and database services",
+          "Designing secure IAM roles and VPC subnets",
+          "Estimating cloud costs and scaling policies",
+          "Deploying a resilient web architecture",
+        ],
+      },
+      {
+        title: "Docker & CI/CD Workflows",
+        provider: "Microsoft Learn",
+        durationWeeks: 3,
+        durationLabel: "3 weeks",
+        level: "Intermediate",
+        costLabel: "Free",
+        iconType: "code",
+        shortSummary: "Containerize applications and build automated GitHub Actions release pipelines.",
+        whyThisCourse: "Employers expect DevOps candidates to automate builds and zero-downtime releases.",
+        learningOutcomesJson: [
+          "Writing clean, lightweight Dockerfiles",
+          "Running multi-container apps locally",
+          "Configuring automated CI test and build jobs",
+          "Shipping repeatable staging-to-prod deploys",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "ai-machine-learning",
+    name: "AI / Machine Learning",
+    description:
+      "Train, evaluate, and ship practical machine learning models and LLM-powered applications in Python.",
+    baseMatchPercent: 44,
+    gapsToClose: 4,
+    estimatedMonths: 6,
+    skills: [
+      { name: "Python & NumPy / pandas", priority: "foundation", subtitle: "Numerical computing and dataset prep" },
+      { name: "Supervised ML (scikit-learn)", priority: "high", subtitle: "Regression, classification, and feature engineering" },
+      { name: "LLM apps & prompt engineering", priority: "high", subtitle: "Structured outputs, RAG, and evaluation" },
+      { name: "Model evaluation & metrics", priority: "medium", subtitle: "Precision, recall, cross-validation, and bias" },
+      { name: "Deep learning fundamentals", priority: "medium", subtitle: "Neural networks and PyTorch basics" },
+    ],
+    courses: [
+      {
+        title: "Machine Learning Crash Course",
+        provider: "Google AI",
+        durationWeeks: 5,
+        durationLabel: "5 weeks",
+        level: "Beginner",
+        costLabel: "Free",
+        iconType: "stats",
+        shortSummary: "Learn gradient descent, classification, generalization, and neural networks with interactive exercises.",
+        whyThisCourse: "Builds clear intuition for how models learn and how to avoid overfitting.",
+        learningOutcomesJson: [
+          "Preparing features and splitting train/test datasets",
+          "Training regression and classification models",
+          "Diagnosing overfitting and class imbalance",
+          "Evaluating model accuracy on real benchmarks",
+        ],
+      },
+      {
+        title: "Building Practical LLM Apps",
+        provider: "DeepLearning.AI",
+        durationWeeks: 3,
+        durationLabel: "3 weeks",
+        level: "Beginner",
+        costLabel: "Free",
+        iconType: "code",
+        shortSummary: "Build reliable AI assistants using structured prompting, retrieval, and automated evals.",
+        whyThisCourse: "Applied AI engineering is one of the fastest-growing skillsets across tech teams.",
+        learningOutcomesJson: [
+          "Designing reliable system prompts and JSON schemas",
+          "Building retrieval-augmented generation (RAG) flows",
+          "Evaluating hallucination and response quality",
+          "Shipping a portfolio AI assistant demo",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "qa-testing",
+    name: "QA Testing",
+    description:
+      "Ensure software quality with structured test plans, API verification, and automated end-to-end browser testing.",
+    baseMatchPercent: 46,
+    gapsToClose: 3,
+    estimatedMonths: 4,
+    skills: [
+      { name: "Test planning & bug reports", priority: "foundation", subtitle: "Acceptance criteria, edge cases, and repro steps" },
+      { name: "Automated UI testing", priority: "high", subtitle: "Playwright / Cypress end-to-end test suites" },
+      { name: "API testing & Postman", priority: "high", subtitle: "Status codes, payloads, and contract checks" },
+      { name: "Regression & release QA", priority: "medium", subtitle: "Smoke tests, cross-browser checks, and sign-off" },
+      { name: "CI test integration", priority: "medium", subtitle: "Running automated checks on every pull request" },
+    ],
+    courses: [
+      {
+        title: "Software Testing Fundamentals",
+        provider: "Test Automation U",
+        durationWeeks: 3,
+        durationLabel: "3 weeks",
+        level: "Beginner",
+        costLabel: "Free",
+        iconType: "product",
+        shortSummary: "Write crisp test cases, uncover edge-case bugs, and partner smoothly with developers.",
+        whyThisCourse: "Strong exploratory testing and clear bug reports make junior QA engineers indispensable.",
+        learningOutcomesJson: [
+          "Translating user stories into structured test cases",
+          "Writing high-signal bug reports with reproduction steps",
+          "Executing exploratory and boundary-value tests",
+          "Managing release sign-off checklists",
+        ],
+      },
+      {
+        title: "Automated Testing with Playwright",
+        provider: "Test Automation U",
+        durationWeeks: 4,
+        durationLabel: "4 weeks",
+        level: "Intermediate",
+        costLabel: "Free",
+        iconType: "code",
+        shortSummary: "Automate user journeys and API assertions so teams ship with confidence.",
+        whyThisCourse: "Automation skills double your job opportunities and salary ceiling in QA.",
+        learningOutcomesJson: [
+          "Writing resilient locators and assertions",
+          "Testing login, forms, and checkout flows",
+          "Validating REST API responses automatically",
+          "Running Playwright tests in CI pipelines",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "business-analyst",
+    name: "Business Analyst",
+    description:
+      "Bridge business goals and technical delivery through requirements analysis, process mapping, and KPI reporting.",
+    baseMatchPercent: 52,
+    gapsToClose: 3,
+    estimatedMonths: 4,
+    skills: [
+      { name: "Requirements & user stories", priority: "foundation", subtitle: "BRD/FRD specs and acceptance criteria" },
+      { name: "Process mapping (BPMN)", priority: "high", subtitle: "Current-state vs future-state workflow diagrams" },
+      { name: "SQL & Excel KPI analysis", priority: "high", subtitle: "Sizing business impact with real data" },
+      { name: "Stakeholder facilitation", priority: "medium", subtitle: "Running discovery workshops and sign-offs" },
+      { name: "Business case modeling", priority: "medium", subtitle: "ROI estimates, trade-offs, and executive decks" },
+    ],
+    courses: [
+      {
+        title: "Business Analysis Essentials",
+        provider: "Coursera",
+        durationWeeks: 4,
+        durationLabel: "4 weeks",
+        level: "Beginner",
+        costLabel: "Free to audit",
+        iconType: "product",
+        shortSummary: "Gather stakeholder requirements, map business workflows, and define clear project scope.",
+        whyThisCourse: "Covers the exact deliverables Business Analysts produce on day one.",
+        learningOutcomesJson: [
+          "Eliciting requirements from business stakeholders",
+          "Diagramming end-to-end processes and bottlenecks",
+          "Writing clear functional specifications and stories",
+          "Validating solutions against business KPIs",
+        ],
+      },
+      {
+        title: "Excel & SQL for Business Decisions",
+        provider: "Microsoft Learn",
+        durationWeeks: 3,
+        durationLabel: "3 weeks",
+        level: "Beginner",
+        costLabel: "Free",
+        iconType: "chart",
+        shortSummary: "Combine spreadsheet modeling with SQL queries to quantify opportunities and present recommendations.",
+        whyThisCourse: "Data-backed business cases get approved faster and stand out in BA interviews.",
+        learningOutcomesJson: [
+          "Building financial and operational KPI models",
+          "Querying company databases with SQL",
+          "Visualizing trends for non-technical executives",
+          "Presenting a crisp business case deck",
+        ],
+      },
+    ],
+  },
+];
+
+async function ensureAdditionalCareerTracks(): Promise<void> {
+  const existing = await db.select().from(careerTracksTable);
+  const existingSlugs = new Set(existing.map((t) => t.slug));
+
+  for (const spec of ADDITIONAL_TRACKS) {
+    if (existingSlugs.has(spec.slug)) continue;
+
+    const [insertedTrack] = await db
+      .insert(careerTracksTable)
+      .values({
+        slug: spec.slug,
+        name: spec.name,
+        description: spec.description,
+        baseMatchPercent: spec.baseMatchPercent,
+        isRecommended: false,
+        gapsToClose: spec.gapsToClose,
+        estimatedMonths: spec.estimatedMonths,
+      })
+      .returning();
+
+    await db.insert(trackSkillsTable).values(
+      spec.skills.map((s, idx) => ({
+        trackId: insertedTrack.id,
+        name: s.name,
+        priority: s.priority,
+        subtitle: s.subtitle,
+        orderIndex: idx + 1,
+      })),
+    );
+
+    const insertedCourses = await db
+      .insert(coursesTable)
+      .values(
+        spec.courses.map((c) => ({
+          trackId: insertedTrack.id,
+          title: c.title,
+          provider: c.provider,
+          durationWeeks: c.durationWeeks,
+          durationLabel: c.durationLabel,
+          level: c.level,
+          costLabel: c.costLabel,
+          isFree: true,
+          iconType: c.iconType,
+          shortSummary: c.shortSummary,
+          whyThisCourse: c.whyThisCourse,
+          learningOutcomesJson: c.learningOutcomesJson,
+        })),
+      )
+      .returning();
+
+    const mods: Array<{
+      courseId: number;
+      title: string;
+      durationMinutes: number;
+      orderIndex: number;
+    }> = [];
+    for (const course of insertedCourses) {
+      course.learningOutcomesJson.forEach((outcome, idx) => {
+        mods.push({
+          courseId: course.id,
+          title: outcome,
+          durationMinutes: 35 + idx * 15,
+          orderIndex: idx + 1,
+        });
+      });
+    }
+    if (mods.length > 0) {
+      await db.insert(courseModulesTable).values(mods);
+    }
+  }
 }
 
 export async function getDefaultDemoLearner() {

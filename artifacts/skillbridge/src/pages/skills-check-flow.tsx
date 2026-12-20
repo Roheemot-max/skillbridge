@@ -18,7 +18,7 @@ export interface SkillQuestion {
 
 export interface AreaMeta {
   name: string;
-  trackSlug: "data-analyst" | "product-manager" | "ui-ux-designer";
+  trackSlug: string;
   totalSkills: number;
   defaultPercent: number;
   gapSkills: { name: string; shortLabel?: string; priority: "high" | "medium" }[];
@@ -28,7 +28,7 @@ export interface AreaMeta {
 export const SKILL_AREAS: AreaMeta[] = [
   {
     name: "Software Developer",
-    trackSlug: "data-analyst",
+    trackSlug: "software-developer",
     totalSkills: 7,
     defaultPercent: 45,
     gapSkills: [
@@ -84,7 +84,7 @@ export const SKILL_AREAS: AreaMeta[] = [
   },
   {
     name: "UI/UX Design",
-    trackSlug: "ui-ux-designer",
+    trackSlug: "ui-ux-design",
     totalSkills: 6,
     defaultPercent: 35,
     gapSkills: [
@@ -130,7 +130,7 @@ export const SKILL_AREAS: AreaMeta[] = [
   },
   {
     name: "Digital Marketing",
-    trackSlug: "product-manager",
+    trackSlug: "digital-marketing",
     totalSkills: 6,
     defaultPercent: 42,
     gapSkills: [
@@ -153,7 +153,7 @@ export const SKILL_AREAS: AreaMeta[] = [
   },
   {
     name: "Cybersecurity",
-    trackSlug: "data-analyst",
+    trackSlug: "cybersecurity",
     totalSkills: 6,
     defaultPercent: 38,
     gapSkills: [
@@ -176,7 +176,7 @@ export const SKILL_AREAS: AreaMeta[] = [
   },
   {
     name: "Cloud & DevOps",
-    trackSlug: "data-analyst",
+    trackSlug: "cloud-devops",
     totalSkills: 6,
     defaultPercent: 40,
     gapSkills: [
@@ -199,7 +199,7 @@ export const SKILL_AREAS: AreaMeta[] = [
   },
   {
     name: "AI / Machine Learning",
-    trackSlug: "data-analyst",
+    trackSlug: "ai-machine-learning",
     totalSkills: 7,
     defaultPercent: 44,
     gapSkills: [
@@ -222,7 +222,7 @@ export const SKILL_AREAS: AreaMeta[] = [
   },
   {
     name: "QA Testing",
-    trackSlug: "product-manager",
+    trackSlug: "qa-testing",
     totalSkills: 6,
     defaultPercent: 46,
     gapSkills: [
@@ -245,7 +245,7 @@ export const SKILL_AREAS: AreaMeta[] = [
   },
   {
     name: "Business Analyst",
-    trackSlug: "data-analyst",
+    trackSlug: "business-analyst",
     totalSkills: 6,
     defaultPercent: 52,
     gapSkills: [
