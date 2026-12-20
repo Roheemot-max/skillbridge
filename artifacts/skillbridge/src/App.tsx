@@ -13,6 +13,7 @@ import { Shell } from '@/components/shell';
 import Home from '@/pages/home';
 import Learn from '@/pages/learn';
 import Course from '@/pages/course';
+import CoursePlayer from '@/pages/course-player';
 import Assistant from '@/pages/assistant';
 import Progress from '@/pages/progress';
 import Focus from '@/pages/focus';
@@ -192,6 +193,7 @@ function Router() {
           <Route path="/onboarding/plan" component={Plan} />
           <Route path="/onboarding/starter-path" component={StarterPath} />
           <Route path="/learn" component={Learn} />
+          <Route path="/courses/:courseId/learn" component={CoursePlayer} />
           <Route path="/courses/:courseId" component={Course} />
           <Route path="/assistant" component={Assistant} />
           <Route path="/progress" component={Progress} />

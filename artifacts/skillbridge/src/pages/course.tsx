@@ -1,6 +1,6 @@
-import { Link, useParams } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Bookmark, Check, CircleCheck, Clock, Lightbulb, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, CircleCheck, Clock, Lightbulb, Play, Sparkles } from "lucide-react";
 import { useEnrollCourse, useGetCourse, useToggleModuleCompletion, useToggleSaveCourse, getGetCourseQueryKey, type CourseDetail } from "@workspace/api-client-react";
 import { Bar, CourseIcon, invalidateAll } from "@/lib/sb";
 import { ErrorCard } from "@/components/shell";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export default function Course() {
   const params = useParams<{ courseId: string }>();
   const id = Number(params.courseId);
+  const [, go] = useLocation();
   const qc = useQueryClient();
   const { toast } = useToast();
   const key = getGetCourseQueryKey(id);
@@ -64,29 +65,70 @@ export default function Course() {
             {!c.isEnrolled && <p className="text-xs text-muted-foreground mt-3">Start the course to check off modules.</p>}
             <ul className="mt-4 divide-y">
               {[...c.modules].sort((a, b) => a.orderIndex - b.orderIndex).map((m) => (
-                <li key={m.id}>
+                <li key={m.id} className="flex items-center gap-2 py-3">
                   <button disabled={!c.isEnrolled} onClick={() => mod.mutate({ courseId: c.id, moduleId: m.id, data: { completed: !m.completed } })} data-testid={`checkbox-module-${m.id}`}
-                    className="w-full flex items-center gap-3 py-3 text-left disabled:opacity-60 group">
-                    <span className={cn("h-7 w-7 rounded-lg border-2 grid place-items-center transition-colors", m.completed ? "bg-primary border-primary text-white" : "border-input group-hover:border-primary")}>
+                    className="flex items-center gap-3 flex-1 text-left disabled:opacity-60 group">
+                    <span className={cn("h-7 w-7 rounded-lg border-2 shrink-0 grid place-items-center transition-colors", m.completed ? "bg-primary border-primary text-white" : "border-input group-hover:border-primary")}>
                       {m.completed && <Check key="c" className="h-4 w-4 sb-pop" strokeWidth={3} />}
                     </span>
                     <span className={cn("flex-1 text-sm font-medium transition-colors", m.completed && "text-muted-foreground line-through")}>{m.title}</span>
-                    <span className="text-xs text-muted-foreground">{m.durationMinutes} min</span>
                   </button>
+                  <span className="text-xs text-muted-foreground shrink-0">{m.durationMinutes} min</span>
+                  {c.isEnrolled && (
+                    <Link
+                      href={`/courses/${c.id}/learn?module=${m.id}`}
+                      className="text-xs font-semibold text-primary hover:underline px-2 py-1 rounded-lg hover:bg-secondary shrink-0"
+                      data-testid={`link-open-module-${m.id}`}
+                    >
+                      Open
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
+            {c.isEnrolled && (
+              <div className="mt-5 pt-4 border-t flex flex-wrap items-center justify-between gap-3">
+                <div className="text-sm text-muted-foreground">
+                  {pct === 0
+                    ? "Ready to begin your first lesson?"
+                    : pct === 100
+                      ? "You've completed all modules in this course."
+                      : `Pick up right where you left off (${done}/${c.modules.length} done).`}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => go(`/courses/${c.id}/learn`)}
+                  data-testid="button-start-learning-bottom"
+                  className="h-11 px-6 rounded-xl bg-primary text-primary-foreground font-semibold text-sm inline-flex items-center gap-2 hover:brightness-110 transition"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  {pct === 0 ? "Start course" : pct === 100 ? "Review course" : "Continue course"}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </section>
         </div>
         <div className="space-y-4 lg:sticky lg:top-8">
           <div className="sb-card p-5 space-y-3">
             {c.isEnrolled ? (
-              <div className="rounded-xl bg-primary text-primary-foreground p-4" data-testid="status-enrolled">
-                <div className="text-sm text-white/70">You're enrolled</div>
-                <div className="font-display text-2xl font-extrabold">{pct}% complete</div>
-              </div>
+              <>
+                <div className="rounded-xl bg-primary text-primary-foreground p-4" data-testid="status-enrolled">
+                  <div className="text-sm text-white/70">You're enrolled</div>
+                  <div className="font-display text-2xl font-extrabold">{pct}% complete</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => go(`/courses/${c.id}/learn`)}
+                  data-testid="button-go-to-course"
+                  className="w-full h-12 rounded-xl bg-accent text-accent-foreground font-semibold flex items-center justify-center gap-2 hover:brightness-105 active:scale-[.99] transition shadow-sm"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  {pct === 0 ? "Start course" : pct === 100 ? "Review course" : "Continue course"}
+                </button>
+              </>
             ) : (
-              <button onClick={() => enroll.mutate({ courseId: c.id })} disabled={enroll.isPending} className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold disabled:opacity-60" data-testid="button-start-course">{enroll.isPending ? "Starting..." : "Start course"}</button>
+              <button onClick={() => enroll.mutate({ courseId: c.id })} disabled={enroll.isPending} className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold disabled:opacity-60" data-testid="button-start-course">{enroll.isPending ? "Enrolling..." : "Enroll in course"}</button>
             )}
             <button onClick={() => save.mutate({ courseId: c.id })} disabled={save.isPending} data-testid="button-save-course"
               className={cn("w-full h-12 rounded-xl border font-semibold flex items-center justify-center gap-2 transition-colors", c.isSaved ? "bg-secondary text-primary border-primary/30" : "bg-card text-primary hover:bg-secondary")}>
